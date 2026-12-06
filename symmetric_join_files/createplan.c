@@ -1449,8 +1449,10 @@ create_hashjoin_plan(PlannerInfo *root,
 	List	   *otherclauses;
 	List	   *hashclauses;
 	HashJoin   *join_plan;
-	Hash	   *hash_plan;
-/*GB*/	Hash	   *outer_hash_plan;
+	//CSI3130 edits. Adding innerplan and outerplan attributes
+	Hash	   *inner_hash_plan; //is now the inner plan
+	Hash	   *outer_hash_plan; 
+	//CSI3130 finished edits.
 
 	/* Get the join qual clauses (in plain expression form) */
 	if (IS_OUTER_JOIN(best_path->jpath.jointype))
@@ -1486,19 +1488,22 @@ create_hashjoin_plan(PlannerInfo *root,
 
 	/* We don't want any excess columns in the hashed tuples */
 	disuse_physical_tlist(inner_plan, best_path->jpath.innerjoinpath);
+	disuse_physical_tlist(outer_plan, best_path->jpath.outerjoinpath); //CSI3130 need to make outer and inner plans discard uness. columns for the hashing
 
 	/*
 	 * Build the hash node and hash join node.
 	 */
-	hash_plan = make_hash(inner_plan);
-/*GB*/ outer_hash_plan=make_hash(outer_plan);  	
+	inner_hash_plan = make_hash(inner_plan); //CSI3130 hash_plan is now inner_hashplan
+	outer_hash_plan=make_hash(outer_plan);  	
 	
 	join_plan = make_hashjoin(tlist,
 							  joinclauses,
 							  otherclauses,
 							  hashclauses,
-							  /*GB*/(Plan*) outer_hash_plan,
-							  (Plan *) hash_plan,
+							  //CSI3130 edits. Adding innerplan and outerplan attributes
+							  (Plan*) outer_hash_plan,
+							  (Plan *) inner_hash_plan, 
+							  //CSI3130 finish. 
 							  best_path->jpath.jointype);
 
 	copy_path_costsize(&join_plan->join.plan, &best_path->jpath.path);
